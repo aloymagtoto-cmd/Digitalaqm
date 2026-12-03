@@ -1,0 +1,39 @@
+# Publishes ONLY the /verify folder to GitHub Pages (digitalaqm.com/verify).
+# The rest of this repo is not published. When the rebuilt website is ready,
+# replace this workflow (or switch Pages back to "Deploy from a branch") and
+# keep the verify/ folder in the new site.
+name: Deploy verify page
+
+on:
+  push:
+    branches: [claude/modern-portfolio-website-tt0yel]
+    paths: ["verify/**", ".github/workflows/deploy-verify.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}verify/
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect only the verify page
+        run: |
+          mkdir -p _site
+          cp -R verify _site/verify
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

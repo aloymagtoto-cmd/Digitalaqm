@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Verify a certificate · AQM Digital Marketing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#0a0a0b;--ink:#f4f4f5;--mute:#a1a1aa;--line:rgba(255,255,255,.12);--accent:#d6ff3f;--bad:#ff6b6b;--surface:rgba(255,255,255,.04)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;min-height:100vh}
+a{color:var(--accent)}
+.wrap{max-width:720px;margin:0 auto;padding:clamp(28px,6vw,72px) 20px}
+.brand{font:700 15px "Space Grotesk",sans-serif;letter-spacing:.01em;color:var(--mute);text-decoration:none}
+h1{font:700 clamp(32px,6vw,48px)/1.05 "Space Grotesk",sans-serif;margin:18px 0 10px;text-wrap:balance}
+p{margin:0 0 14px;color:var(--mute)}
+.card{margin-top:28px;border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,32px);background:var(--surface)}
+.card.ok{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.card.no{border-color:var(--bad)}
+.badge{display:inline-flex;align-items:center;gap:10px;font:700 clamp(22px,4vw,30px)/1.1 "Space Grotesk",sans-serif}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--accent);flex:none}.no .dot{background:var(--bad)}
+.sub{margin:8px 0 18px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 20px;margin:0}
+dt{color:var(--mute);font-size:14px}dd{margin:0;overflow-wrap:anywhere}
+code{font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+textarea{width:100%;min-height:96px;font:14px ui-monospace,Menlo,monospace;background:#111113;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{margin-top:12px;font:600 15px Inter,sans-serif;min-height:44px;padding:10px 20px;border-radius:999px;border:0;background:var(--accent);color:#0a0a0b;cursor:pointer}
+label{display:block;font-weight:600;margin-bottom:6px}
+.fine{font-size:13px;margin-top:28px}
+@media(max-width:520px){dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<a class="brand" href="/">AQM Digital Marketing Services</a>
+<h1>Verify a certificate</h1>
+<p>Scan the QR code on a certificate issued by AQM Digital Marketing Services, or paste its verification link below. This page checks the certificate's digital signature on your device.</p>
+<div id="out"></div>
+<form id="f" class="card" style="margin-top:28px">
+<label for="code">Verification link or code</label>
+<textarea id="code" placeholder="https://digitalaqm.com/verify/#..." spellcheck="false"></textarea>
+<button type="submit">Check certificate</button>
+</form>
+<p class="fine">Questions about a certificate? Email <a href="mailto:aloy@digitalaqm.com">aloy@digitalaqm.com</a>. Nothing you enter here is sent to our server.</p>
+</main>
+<script>
+{
+// AQM Digital Marketing Services' public signing key (ECDSA P-256) lives in key.json beside this page.
+let PUB=null;
+const loadKey=async()=>{if(PUB)return PUB;const r=await fetch('key.json',{cache:'no-store'});if(!r.ok)throw new Error('nokey');PUB=await r.json();return PUB};
+const MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>{if(!s)return'';const[a,b,c]=s.split('-').map(Number);return `${MO[b-1]} ${c}, ${a}`};
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const out=document.getElementById('out');
+function show(ok,title,sub,rows){
+  out.innerHTML=`<section class="card ${ok?'ok':'no'}" aria-live="polite"><div class="badge"><span class="dot"></span>${esc(title)}</div><p class="sub">${esc(sub)}</p>${rows?`<dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`:''}</section>`;
+}
+async function check(raw){
+  raw=(raw||'').trim();if(!raw){out.innerHTML='';return}
+  const code=raw.includes('#')?raw.slice(raw.indexOf('#')+1):raw;
+  const[p,s]=code.split('.');
+  try{
+    if(!p||!s)throw new Error('format');
+    let jwk;try{jwk=await loadKey()}catch(e){return show(false,'Verification is not set up yet','Please contact aloy@digitalaqm.com to confirm this certificate.')}
+    const key=await crypto.subtle.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    const good=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64u(s),new TextEncoder().encode(p));
+    if(!good)return show(false,'Not a valid certificate','The signature does not match AQM Digital Marketing Services. The certificate may have been altered or was not issued by us.');
+    const d=JSON.parse(new TextDecoder().decode(b64u(p)));
+    let revoked=false;try{const r=await fetch('revoked.json',{cache:'no-store'});if(r.ok)revoked=(await r.json()).includes(d.r)}catch(e){}
+    const rows=[...(d.t?[['Document',d.t]]:[]),['Reference no.',d.r],['Issued to',d.n],['Position',d.p],['Issued on',fmt(d.i)]];
+    if(d.lf)rows.push(['Approved leave',`${fmt(d.lf)} to ${fmt(d.lt)}`]);
+    rows.push(['Signed by',d.s],['Fingerprint (first 32 characters)',d.f]);
+    if(revoked)return show(false,'Certificate revoked','This certificate was genuinely issued but has since been withdrawn by AQM Digital Marketing Services.',rows);
+    show(true,'Authentic certificate','Digitally signed by AQM Digital Marketing Services. Compare these details with the printed certificate.',rows);
+  }catch(e){show(false,'Could not read this code','Check that the whole verification link was copied, or scan the QR code again.')}
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const v=document.getElementById('code').value;if(v.includes('#'))history.replaceState(null,'',location.pathname+v.slice(v.indexOf('#')));check(v)});
+if(location.hash.length>1){document.getElementById('code').value=location.href;check(location.hash.slice(1))}
+addEventListener('hashchange',()=>check(location.hash.slice(1)));
+}
+</script>
+</body>
+</html>
