@@ -71,7 +71,7 @@ async function check(raw){
     if(!good)return show(false,'Not a valid certificate','The signature does not match AQM Digital Marketing Services. The certificate may have been altered or was not issued by us.');
     const d=JSON.parse(new TextDecoder().decode(b64u(p)));
     let revoked=false;try{const r=await fetch('revoked.json',{cache:'no-store'});if(r.ok)revoked=(await r.json()).includes(d.r)}catch(e){}
-    const rows=[['Reference no.',d.r],['Issued to',d.n],['Position',d.p],['Issued on',fmt(d.i)]];
+    const rows=[...(d.t?[['Document',d.t]]:[]),['Reference no.',d.r],['Issued to',d.n],['Position',d.p],['Issued on',fmt(d.i)]];
     if(d.lf)rows.push(['Approved leave',`${fmt(d.lf)} to ${fmt(d.lt)}`]);
     rows.push(['Signed by',d.s],['Fingerprint (first 32 characters)',d.f]);
     if(revoked)return show(false,'Certificate revoked','This certificate was genuinely issued but has since been withdrawn by AQM Digital Marketing Services.',rows);
